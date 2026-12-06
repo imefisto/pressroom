@@ -65,6 +65,19 @@ the app (e.g. `app.example.com`). The session cookie only exists on the app doma
 Pressroom runs anywhere Docker Compose runs. The first supported deployment is a single
 VPS. An optional Terraform setup for AWS is planned for later.
 
+## Development
+
+Requires Docker with Compose, and Go to run tests.
+
+```sh
+docker compose up --build        # Pressroom + Postgres + MinIO
+curl localhost:8080/healthz      # "ok" once Postgres and the bucket are reachable
+go test ./...
+```
+
+The MinIO console is at http://localhost:9001 (user `pressroom`, password
+`pressroom-dev-secret`, local use only).
+
 ## License
 
 [Apache License 2.0](LICENSE)
