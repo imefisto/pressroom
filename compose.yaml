@@ -7,6 +7,7 @@ services:
     ports:
       - "8080:8080"
     environment:
+      PRESSROOM_APP_URL: http://localhost:8080
       DATABASE_URL: postgres://pressroom:pressroom@postgres:5432/pressroom?sslmode=disable
       S3_ENDPOINT: http://moto:5000
       S3_REGION: us-east-1

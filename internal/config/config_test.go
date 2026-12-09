@@ -11,6 +11,7 @@ func env(m map[string]string) func(string) string {
 
 func validEnv() map[string]string {
 	return map[string]string{
+		"PRESSROOM_APP_URL":    "http://localhost:8080/",
 		"DATABASE_URL":         "postgres://u:p@db:5432/pressroom",
 		"S3_ENDPOINT":          "http://minio:9000",
 		"S3_BUCKET":            "pressroom",
@@ -32,6 +33,17 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	if cfg.Storage.ForcePathStyle {
 		t.Error("ForcePathStyle should default to false")
+	}
+	if cfg.AppURL != "http://localhost:8080" {
+		t.Errorf("AppURL = %q, want trailing slash trimmed", cfg.AppURL)
+	}
+}
+
+func TestLoadBadAppURL(t *testing.T) {
+	m := validEnv()
+	m["PRESSROOM_APP_URL"] = "localhost:8080"
+	if _, err := load(env(m)); err == nil {
+		t.Error("want error for app URL without scheme")
 	}
 }
 
