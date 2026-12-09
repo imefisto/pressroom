@@ -54,6 +54,8 @@ your own infrastructure: a single VPS with Docker Compose is enough.
   AWS S3, chosen by configuration.
 - **Caddy** as reverse proxy: TLS certificates and routing for the two hostnames.
 
+Details: [docs/architecture.md](docs/architecture.md).
+
 ### Two domains
 
 Agent-generated pages can contain JavaScript. To keep that JavaScript away from user
