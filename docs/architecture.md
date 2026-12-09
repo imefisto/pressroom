@@ -35,7 +35,7 @@ are not implemented yet.
 |---|---|
 | Pressroom (Go, single binary) | Publish API, MCP server, reader UI, OIDC login, page content serving. Routes by `Host` header: one process serves both domains. |
 | Postgres | Pages, versions, API tokens, full-text search index. Source of truth for which version is "latest". |
-| S3-compatible storage | Immutable HTML and markdown files. MinIO, DigitalOcean Spaces, Cloudflare R2 or AWS S3, set by configuration (endpoint, region, bucket, credentials, path-style flag). |
+| S3-compatible storage | Immutable HTML and markdown files. SeaweedFS (default for self-hosting), DigitalOcean Spaces, Cloudflare R2 or AWS S3, set by configuration (endpoint, region, bucket, credentials, path-style flag). |
 | Caddy | TLS certificates and reverse proxy for both hostnames to the Go service. |
 
 The bucket is never exposed directly. All content goes through the Go service, which
