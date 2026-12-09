@@ -100,9 +100,11 @@ A version key is the publish time in UTC, ISO 8601 basic format with microsecond
 20261206T191851.123456Z
 ```
 
-It sorts lexically in time order and needs no escaping in URLs or object keys. If two
-publishes of the same page get the same key, the `UNIQUE (page_id, version)` constraint
-rejects the second and the service retries with a fresh timestamp.
+It sorts lexically in time order and needs no escaping in URLs or object keys. Publishes
+to the same page are serialized (see the publish flow), and a new key is always later than
+the page's latest one: if the clock gives the same or an earlier time, the key is the
+latest one plus one microsecond. So a key is never reused and an object is never
+overwritten. The `UNIQUE (page_id, version)` constraint is a final guard.
 
 ### Object keys
 
@@ -127,13 +129,15 @@ object in storage, so storage only ever receives new keys.
 2. Validate the slug (`[a-z0-9-]`, 1–100 chars, starts with a letter or digit) and the
    HTML size limit.
 3. Produce the markdown: use the agent's markdown if sent, otherwise convert the HTML.
-4. Generate the version key.
-5. Write `<version>.html` and `<version>.md` to storage.
-6. In one transaction: create the page row if the slug is new (private by default),
-   insert the version row, set `latest_version_id` to it.
-7. Return the page URL.
+4. Begin a transaction and take a transaction-scoped advisory lock on the slug, so
+   publishes to the same page run one at a time. Different pages don't block each other.
+5. Generate the version key (later than the page's current latest).
+6. Write `<version>.html` and `<version>.md` to storage.
+7. In the same transaction: create the page row if the slug is new (private by default),
+   insert the version row, set `latest_version_id` to it, commit.
+8. Return the page URL.
 
-If the service fails between steps 5 and 6, the files are orphaned but nothing points to
+If the service fails between steps 6 and 7, the files are orphaned but nothing points to
 them; readers never see a half-written version. A periodic cleanup can delete objects with
 no matching version row.
 

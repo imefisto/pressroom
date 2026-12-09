@@ -6,10 +6,12 @@ import (
 	"net/url"
 	"os"
 	"strconv"
+	"strings"
 )
 
 type Config struct {
 	ListenAddr  string
+	AppURL      string // base URL of the app domain, e.g. https://app.example.com
 	DatabaseURL string
 	Storage     Storage
 }
@@ -41,6 +43,7 @@ func load(getenv func(string) string) (Config, error) {
 
 	cfg := Config{
 		ListenAddr:  getenv("PRESSROOM_LISTEN_ADDR"),
+		AppURL:      strings.TrimRight(require("PRESSROOM_APP_URL"), "/"),
 		DatabaseURL: require("DATABASE_URL"),
 		Storage: Storage{
 			Region:      getenv("S3_REGION"),
@@ -55,6 +58,10 @@ func load(getenv func(string) string) (Config, error) {
 	}
 	if cfg.ListenAddr == "" {
 		cfg.ListenAddr = ":8080"
+	}
+
+	if u, err := url.Parse(cfg.AppURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return Config{}, fmt.Errorf("PRESSROOM_APP_URL must be an http(s) URL, got %q", cfg.AppURL)
 	}
 
 	u, err := url.Parse(endpoint)

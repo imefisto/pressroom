@@ -74,7 +74,23 @@ Requires Docker with Compose, and Go to run tests.
 ```sh
 docker compose up --build        # Pressroom + Postgres + moto (S3 mock)
 curl localhost:8080/healthz      # "ok" once Postgres and the bucket are reachable
-go test ./...
+```
+
+Create an API token and publish a page:
+
+```sh
+TOKEN=$(docker compose exec -T pressroom /pressroom token create --name dev)
+curl -X PUT -H "Authorization: Bearer $TOKEN" \
+  -d '{"title":"Hello","html":"<h1>Hello</h1>","markdown":"# Hello"}' \
+  localhost:8080/api/v1/pages/hello
+```
+
+Tests: `go test ./...` runs unit tests. Integration tests need the compose Postgres and
+moto running (`docker compose up -d postgres moto moto-init`) and are enabled with:
+
+```sh
+PRESSROOM_TEST_DATABASE_URL='postgres://pressroom:pressroom@localhost:5432/pressroom?sslmode=disable' \
+  go test -count=1 ./...
 ```
 
 Local storage is [moto](https://github.com/getmoto/moto), an in-memory S3 mock on
