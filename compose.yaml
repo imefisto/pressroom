@@ -1,5 +1,6 @@
-# Local development: Pressroom + Postgres + MinIO.
-# Credentials here are for local use only.
+# Local development: Pressroom + Postgres + moto (in-memory S3 mock).
+# moto keeps everything in memory: stored pages are lost when its container restarts.
+# Credentials here are for local use only; moto does not check them.
 services:
   pressroom:
     build: .
@@ -7,7 +8,7 @@ services:
       - "8080:8080"
     environment:
       DATABASE_URL: postgres://pressroom:pressroom@postgres:5432/pressroom?sslmode=disable
-      S3_ENDPOINT: http://minio:9000
+      S3_ENDPOINT: http://moto:5000
       S3_REGION: us-east-1
       S3_BUCKET: pressroom
       S3_ACCESS_KEY_ID: pressroom
@@ -16,7 +17,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      minio-init:
+      moto-init:
         condition: service_completed_successfully
 
   postgres:
@@ -34,31 +35,18 @@ services:
       interval: 2s
       retries: 15
 
-  minio:
-    image: minio/minio
-    command: server /data --console-address :9001
-    environment:
-      MINIO_ROOT_USER: pressroom
-      MINIO_ROOT_PASSWORD: pressroom-dev-secret
+  moto:
+    image: motoserver/moto
     ports:
-      - "9000:9000"
-      - "9001:9001"
-    volumes:
-      - minio-data:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 2s
-      retries: 15
+      - "5000:5000"
 
-  minio-init:
-    image: minio/mc
+  # Creates the bucket, retrying until moto accepts connections.
+  moto-init:
+    image: curlimages/curl
     depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: >
-      sh -c "mc alias set local http://minio:9000 pressroom pressroom-dev-secret &&
-             mc mb --ignore-existing local/pressroom"
+      - moto
+    command: ["-fsS", "--retry", "30", "--retry-all-errors", "--retry-delay", "1",
+              "-X", "PUT", "http://moto:5000/pressroom"]
 
 volumes:
   postgres-data:
-  minio-data:

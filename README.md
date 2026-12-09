@@ -50,7 +50,7 @@ your own infrastructure: a single VPS with Docker Compose is enough.
 
 - **One Go service** (single binary): publish API, MCP server, reader UI and OIDC login.
 - **Postgres** for page metadata and full-text search.
-- **S3-compatible storage** for page files: MinIO, DigitalOcean Spaces, Cloudflare R2 or
+- **S3-compatible storage** for page files: SeaweedFS, DigitalOcean Spaces, Cloudflare R2 or
   AWS S3, chosen by configuration.
 - **Caddy** as reverse proxy: TLS certificates and routing for the two hostnames.
 
@@ -72,13 +72,14 @@ VPS. An optional Terraform setup for AWS is planned for later.
 Requires Docker with Compose, and Go to run tests.
 
 ```sh
-docker compose up --build        # Pressroom + Postgres + MinIO
+docker compose up --build        # Pressroom + Postgres + moto (S3 mock)
 curl localhost:8080/healthz      # "ok" once Postgres and the bucket are reachable
 go test ./...
 ```
 
-The MinIO console is at http://localhost:9001 (user `pressroom`, password
-`pressroom-dev-secret`, local use only).
+Local storage is [moto](https://github.com/getmoto/moto), an in-memory S3 mock on
+http://localhost:5000. Its data is lost when the `moto` container restarts; run
+`docker compose up moto-init` to recreate the bucket.
 
 ## License
 
